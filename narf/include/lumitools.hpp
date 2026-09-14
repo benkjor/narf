@@ -36,6 +36,34 @@ private:
   
 };
 
+
+class BrilcalcLuminometerHelper {
+ 
+public:
+  using valuemap_t = std::unordered_map<std::pair<unsigned int, unsigned int>, std::string, RunLumiHash>;
+  
+  BrilcalcLuminometerHelper(const std::vector<unsigned int> &runs, const std::vector<unsigned int> &lumis, const std::vector<std::string> &lumivals) :
+  valuemap_(std::make_shared<valuemap_t>()) {
+    for (unsigned int i = 0; i < lumivals.size(); ++i) {
+      valuemap_->insert(std::make_pair(std::make_pair(runs[i], lumis[i]), lumivals[i]));
+    }
+  }
+    
+  std::string operator () (unsigned int run, unsigned int lumi) const {
+    const auto it = valuemap_->find({run, lumi});
+    if (it != valuemap_->end()) {
+        return it->second;
+    }
+    throw std::runtime_error("lumi not found");
+    
+    return "NAN";
+  }
+
+private:
+  std::shared_ptr<valuemap_t> valuemap_;
+  
+};
+
 class BrilcalcFilterHelper {
  
 public:
