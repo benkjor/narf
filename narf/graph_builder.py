@@ -44,6 +44,7 @@ def build_and_run(datasets, build_function, lumi_function=None, lumi_tree = "Lum
     chains = []
     lumidfs = []
     lumi_results = {}
+    lumi_results = {}
 
     for dataset in datasets:
         print("start of loop")
@@ -119,6 +120,8 @@ def build_and_run(datasets, build_function, lumi_function=None, lumi_tree = "Lum
 
     for name, val in lumi_results.items():
         print(name, val["sum"].GetValue())
+    for name, val in lumi_results.items():
+        print(name, val["sum"].GetValue())
 
     print("begin event loop", flush = True)
     ROOT.narf.RunGraphsWithProgressBar(dfs, 1000, interval)
@@ -149,7 +152,16 @@ def build_and_run(datasets, build_function, lumi_function=None, lumi_tree = "Lum
 
         def make_proxy_dict(res):
             output = {}
+        def make_proxy_dict(res):
+            output = {}
 
+            for r in res:
+                if isinstance(r.GetValue(), ROOT.TNamed):
+                    name = r.GetName()
+                elif hasattr(r.GetValue(), "name"):
+                    name = r.GetValue().name
+                else:
+                    name = str(uuid.uuid1())
             for r in res:
                 if isinstance(r.GetValue(), ROOT.TNamed):
                     name = r.GetName()
@@ -167,7 +179,17 @@ def build_and_run(datasets, build_function, lumi_function=None, lumi_tree = "Lum
             dsetresult["lumi"] = lumi
             if "res" in lumi_res.keys():
                 dsetresult["lumi_outout"] = make_proxy_dict(lumi_res["res"])
+                output[name] = H5PickleProxy(r.GetValue())
+            return output
 
+        if dataset.name in lumi_results:
+            lumi_res = lumi_results[dataset.name]
+            lumi = lumi_res["sum"].GetValue()
+            dsetresult["lumi"] = lumi
+            if "res" in lumi_res.keys():
+                dsetresult["lumi_outout"] = make_proxy_dict(lumi_res["res"])
+
+        dsetresult["output"] = make_proxy_dict(res)
         dsetresult["output"] = make_proxy_dict(res)
 
         resultdict[dataset.name] = dsetresult
