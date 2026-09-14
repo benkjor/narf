@@ -8,7 +8,7 @@ import narf.clingutils
 narf.clingutils.Declare('#include "lumitools.hpp"')
 
 
-def make_brilcalc_helper(filename, idx, action):
+def make_brilcalc_helper(filename, value, action):
     runs = []
     lumis = []
     vals = []
@@ -23,6 +23,35 @@ def make_brilcalc_helper(filename, idx, action):
             run, _ = row[0].split(":")
             lumi, _ = row[1].split(":")
             val = row[idx]
+            
+            run = int(run)
+            lumi = int(lumi)
+            val = action(val)
+            
+            runs.append(run)
+            lumis.append(lumi)
+            vals.append(val)
+        
+    brilcalc_helper = ROOT.BrilcalcLuminometerHelper(runs, lumis, vals)
+    return brilcalc_helper
+
+
+
+def make_nbunch_helper(filename, action):
+    runs = []
+    lumis = []
+    vals = []
+    ### readjust this
+
+    with open(filename) as lumicsv:
+        reader = csv.reader(lumicsv)
+        for row in reader:
+            if row[0][0]=="#":
+                continue
+
+            run, fill = row[0].split(":")
+            lumi, _ = row[1].split(":")
+            val = fill
             
             run = int(run)
             lumi = int(lumi)
@@ -118,12 +147,12 @@ def make_brilcalc_filter_helper(filename):
 
 
 def make_lumihelper(filename):
-    return make_brilcalc_helper(filename, idx=6, action=float)
+    return make_brilcalc_helper(filename, value='recorded(/fb)', action=float)
 
 
 def make_timehelper(filename):
     action = lambda x: datetime.strptime(x, "%m/%d/%y %H:%M:%S").timestamp()
-    return make_brilcalc_helper(filename, idx=2, action=action)
+    return make_brilcalc_helper(filename, value='time', action=action)
 
 def make_jsonhelper(filename):
 
